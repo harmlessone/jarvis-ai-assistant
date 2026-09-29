@@ -20,18 +20,19 @@ def home():
 @app.post("/chat")
 def chat(request: ChatRequest):
     response = client.messages.create(
-        model=os.getenv("CLAUDE_MODEL", "claude-haiku-4-5-20251001"),
-        max_tokens=500,
-        system=(
-            "You are Jarvis, David's personal AI assistant. "
-            "Be concise, useful, organized, and proactive."
-        ),
-messages=request.history + [
-    {
-        "role": "user",
-        "content": request.message,
-    }
-],
+    model=os.getenv("CLAUDE_MODEL", "claude-haiku-4-5-20251001"),
+    max_tokens=500,
+    system=(
+        "You are Jarvis, David's personal AI assistant. "
+        "Be concise, useful, organized, and proactive."
+    ),
+    messages=request.history + [
+        {
+            "role": "user",
+            "content": request.message,
+        }
+    ],
+)
             }
         ],
     )
