@@ -26,10 +26,12 @@ def chat(request: ChatRequest):
             "You are Jarvis, David's personal AI assistant. "
             "Be concise, useful, organized, and proactive."
         ),
-        messages=[
-            {
-                "role": "user",
-                "content": request.message,
+messages=request.history + [
+    {
+        "role": "user",
+        "content": request.message,
+    }
+],
             }
         ],
     )
