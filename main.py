@@ -30,9 +30,6 @@ def chat(request: ChatRequest):
         {
             "role": "user",
             "content": request.message,
-        }
-    ],
-)
             }
         ],
     )
