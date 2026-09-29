@@ -11,6 +11,7 @@ client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
 class ChatRequest(BaseModel):
     message: str
+    history: list[dict] = []
 
 @app.get("/")
 def home():
