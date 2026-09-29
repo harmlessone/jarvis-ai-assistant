@@ -1,6 +1,7 @@
 import os
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from anthropic import Anthropic
 
@@ -13,7 +14,7 @@ class ChatRequest(BaseModel):
 
 @app.get("/")
 def home():
-    return {"status": "Jarvis is online"}
+    return FileResponse("index.html")
 
 @app.post("/chat")
 def chat(request: ChatRequest):
