@@ -145,6 +145,9 @@
 
       const data = await response.json();
 
+      history.push({ role: "user", content: message });
+      history.push({ role: "assistant", content: data.reply });
+
       chat.innerHTML += `
         <div class="message jarvis">${data.reply}</div>
       `;
