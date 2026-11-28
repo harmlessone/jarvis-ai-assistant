@@ -11,6 +11,9 @@ This repository currently contains an early working prototype:
 - PostgreSQL conversation storage
 - Browser-based chat interface
 - Environment-based configuration
+- Session-isolated conversation history
+- Configuration-aware health reporting
+- Safe browser message rendering
 
 It is **not yet production-ready** and does not currently include live speech-to-text, text-to-speech, telephony or an authorized audio dataset.
 
@@ -48,6 +51,15 @@ uvicorn main:app --reload
 
 Open `http://127.0.0.1:8000`.
 
+### Test
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+The tests do not contact Anthropic or PostgreSQL.
+
 ## Voice AI roadmap
 
 The project will be developed in traceable milestones:
@@ -70,10 +82,10 @@ See [the data-governance policy](docs/DATA_GOVERNANCE.md).
 
 ## Known limitations
 
-- Conversation memory is currently shared at database level rather than isolated by authenticated user or session.
-- The browser interface inserts messages as HTML and requires output-sanitization hardening.
+- Browser sessions isolate conversation history, but there is no user authentication yet; a session ID is not an identity or authorization boundary.
 - API and database calls are synchronous.
-- There is no authentication, rate limiting, audit log or automated test suite yet.
+- There is no rate limiting, audit log or content-security policy yet.
+- The current test suite covers health and validation behavior; provider and database adapters still need mocked integration coverage.
 - Voice and telephony features are roadmap items, not completed capabilities.
 
 ## Development practice
