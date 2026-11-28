@@ -6,24 +6,28 @@
   <title>Jarvis AI Assistant</title>
 
   <style>
-    body {
+    :root {
+      color-scheme: dark;
       font-family: Arial, sans-serif;
+    }
+
+    body {
       background: #0b0f14;
       color: white;
       margin: 0;
       display: flex;
       justify-content: center;
       align-items: center;
-      height: 100vh;
+      min-height: 100vh;
     }
 
     .app {
-      width: 90%;
-      max-width: 700px;
+      width: min(90%, 700px);
       height: 85vh;
       display: flex;
       flex-direction: column;
       background: #111820;
+      border: 1px solid #26303a;
       border-radius: 16px;
       overflow: hidden;
     }
@@ -48,6 +52,8 @@
       border-radius: 12px;
       max-width: 80%;
       line-height: 1.5;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
     }
 
     .user {
@@ -60,6 +66,11 @@
       margin-right: auto;
     }
 
+    .error {
+      background: #7f1d1d;
+      margin-right: auto;
+    }
+
     .input-area {
       display: flex;
       gap: 10px;
@@ -69,11 +80,16 @@
 
     input {
       flex: 1;
+      min-width: 0;
       padding: 14px;
+      border: 1px solid transparent;
       border-radius: 10px;
-      border: none;
       outline: none;
       font-size: 16px;
+    }
+
+    input:focus {
+      border-color: #60a5fa;
     }
 
     button {
@@ -83,78 +99,113 @@
       cursor: pointer;
       font-weight: bold;
     }
+
+    button:disabled,
+    input:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
   </style>
 </head>
 
 <body>
+  <main class="app" aria-label="Jarvis chat">
+    <div class="header">JARVIS</div>
 
-  <div class="app">
+    <div id="chat" aria-live="polite"></div>
 
-    <div class="header">
-      JARVIS
-    </div>
-
-    <div id="chat">
-      <div class="message jarvis">
-        Jarvis online. How can I help?
-      </div>
-    </div>
-
-    <div class="input-area">
+    <form id="chatForm" class="input-area">
       <input
         id="messageInput"
+        maxlength="4000"
+        autocomplete="off"
         placeholder="Talk to Jarvis..."
-        onkeydown="if(event.key === 'Enter') sendMessage()"
+        aria-label="Message"
       />
-
-      <button onclick="sendMessage()">
-        Send
-      </button>
-    </div>
-
-  </div>
+      <button id="sendButton" type="submit">Send</button>
+    </form>
+  </main>
 
   <script>
-    let history = [];
-    
-    async function sendMessage() {
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("messageInput");
+    const sendButton = document.getElementById("sendButton");
 
-      const input = document.getElementById("messageInput");
-      const chat = document.getElementById("chat");
+    function createSessionId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
 
-      const message = input.value.trim();
+      const randomPart = Math.random().toString(36).slice(2);
+      return `session-${Date.now()}-${randomPart}`;
+    }
 
-      if (!message) return;
+    function getSessionId() {
+      const storageKey = "jarvis_session_id";
+      let sessionId = localStorage.getItem(storageKey);
 
-      chat.innerHTML += `
-        <div class="message user">${message}</div>
-      `;
+      if (!sessionId) {
+        sessionId = createSessionId();
+        localStorage.setItem(storageKey, sessionId);
+      }
 
-      input.value = "";
+      return sessionId;
+    }
 
-      const response = await fetch("/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message: message,
-          history: history
-        })
-      });
-
-      const data = await response.json();
-
-      history.push({ role: "user", content: message });
-      history.push({ role: "assistant", content: data.reply });
-
-      chat.innerHTML += `
-        <div class="message jarvis">${data.reply}</div>
-      `;
-
+    function appendMessage(role, text) {
+      const message = document.createElement("div");
+      message.classList.add("message", role);
+      message.textContent = text;
+      chat.appendChild(message);
       chat.scrollTop = chat.scrollHeight;
     }
-  </script>
 
+    function setSending(isSending) {
+      input.disabled = isSending;
+      sendButton.disabled = isSending;
+      sendButton.textContent = isSending ? "Sending..." : "Send";
+    }
+
+    async function sendMessage(message) {
+      setSending(true);
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            session_id: getSessionId()
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || "The request could not be completed.");
+        }
+
+        appendMessage("jarvis", data.reply);
+      } catch (error) {
+        appendMessage("error", `Jarvis is unavailable: ${error.message}`);
+      } finally {
+        setSending(false);
+        input.focus();
+      }
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+
+      appendMessage("user", message);
+      input.value = "";
+      sendMessage(message);
+    });
+
+    appendMessage("jarvis", "Jarvis online. How can I help?");
+    input.focus();
+  </script>
 </body>
 </html>

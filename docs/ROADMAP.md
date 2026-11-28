@@ -8,17 +8,18 @@ This roadmap converts the existing text-chat prototype into a testable Voice AI 
 - [x] State current limitations without production claims
 - [x] Define audio-data governance
 - [x] Add safe configuration examples
-- [ ] Review and merge the foundation pull request
+- [x] Review and merge the foundation pull request
 
 ## Milestone 2: application safety and testing
 
-- Add a health endpoint that does not require the database or model provider
-- Validate required configuration at startup
-- Isolate conversation history by session
-- Escape or safely render user and assistant messages
-- Add structured error responses
-- Add unit tests for request validation and message construction
-- Add integration tests with mocked model and database adapters
+- [x] Add a health endpoint that does not require the database or model provider
+- [x] Validate missing provider configuration cleanly
+- [x] Isolate conversation history by session
+- [x] Safely render user and assistant messages
+- [x] Add structured error responses
+- [x] Add tests for health and request validation
+- [ ] Add unit tests for message construction
+- [ ] Add integration tests with mocked model and database adapters
 
 ## Milestone 3: provider interfaces
 
