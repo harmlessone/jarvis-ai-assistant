@@ -97,19 +97,22 @@ def test_chat_works_with_injected_providers_and_isolates_sessions():
     ]
 
 
-def test_language_model_failure_returns_controlled_error():
+def test_language_model_failure_returns_controlled_error(caplog):
     store = InMemoryConversationStore()
     app = main.create_app(store, FailingLanguageModel(), initialize_store=False)
 
-    response = TestClient(app).post(
-        "/chat",
-        json={"message": "Hello", "session_id": "session-aaaaaaaa"},
-    )
+    with caplog.at_level("WARNING"):
+        response = TestClient(app).post(
+            "/chat",
+            json={"message": "Hello", "session_id": "session-aaaaaaaa"},
+        )
 
     assert response.status_code == 502
     assert response.json() == {
         "detail": "The language model is temporarily unavailable"
     }
+    assert "provider timed out" not in caplog.text
+    assert "error_type=TimeoutError" in caplog.text
 
 
 def test_storage_failure_returns_controlled_error():
