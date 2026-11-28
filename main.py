@@ -1,12 +1,14 @@
 from contextlib import asynccontextmanager
 import logging
 import os
+from pathlib import Path
 
-import psycopg
-from anthropic import Anthropic
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
+
+from providers import AnthropicLanguageModel, ChatMessage, LanguageModel
+from storage import ConversationStore, PostgresConversationStore
 
 
 logger = logging.getLogger(__name__)
@@ -14,6 +16,12 @@ logger = logging.getLogger(__name__)
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-haiku-4-5-20251001")
 DATABASE_URL = os.getenv("DATABASE_URL")
+INDEX_FILE = Path(__file__).with_name("index.html")
+SYSTEM_PROMPT = (
+    "You are Jarvis, David's personal AI assistant. "
+    "Be concise, useful, organized, and proactive. "
+    "Use information from this session when relevant."
+)
 
 
 class ChatRequest(BaseModel):
@@ -43,155 +51,120 @@ class HealthResponse(BaseModel):
     model_configured: bool
 
 
-def get_connection():
-    if not DATABASE_URL:
-        raise RuntimeError("DATABASE_URL is not configured")
-    return psycopg.connect(DATABASE_URL)
+def build_messages(
+    history: list[ChatMessage],
+    user_message: str,
+) -> list[ChatMessage]:
+    return [*history, {"role": "user", "content": user_message}]
 
 
-def get_model_client() -> Anthropic:
-    if not ANTHROPIC_API_KEY:
-        raise RuntimeError("ANTHROPIC_API_KEY is not configured")
-    return Anthropic(api_key=ANTHROPIC_API_KEY)
+def create_app(
+    conversation_store: ConversationStore | None,
+    language_model: LanguageModel | None,
+    *,
+    initialize_store: bool = True,
+) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if conversation_store is None:
+            logger.warning("Conversation storage is not configured; chat is unavailable")
+        elif initialize_store:
+            try:
+                conversation_store.initialize()
+            except Exception:
+                logger.exception(
+                    "Conversation storage initialization failed; chat may be unavailable"
+                )
 
+        yield
 
-def initialize_database() -> None:
-    with get_connection() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS messages (
-                id BIGSERIAL PRIMARY KEY,
-                session_id TEXT NOT NULL DEFAULT 'legacy',
-                role TEXT NOT NULL,
-                content TEXT NOT NULL,
-                created_at TIMESTAMPTZ DEFAULT NOW()
-            )
-            """
-        )
-        conn.execute(
-            """
-            ALTER TABLE messages
-            ADD COLUMN IF NOT EXISTS session_id TEXT NOT NULL DEFAULT 'legacy'
-            """
-        )
-        conn.execute(
-            """
-            CREATE INDEX IF NOT EXISTS messages_session_id_id_idx
-            ON messages (session_id, id)
-            """
-        )
-        conn.commit()
-
-
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    if not DATABASE_URL:
-        logger.warning("DATABASE_URL is not configured; chat is unavailable")
-    else:
-        try:
-            initialize_database()
-        except Exception:
-            logger.exception("Database initialization failed; chat may be unavailable")
-
-    yield
-
-
-app = FastAPI(
-    title="Jarvis AI Assistant",
-    version="0.2.0",
-    lifespan=lifespan,
-)
-
-
-@app.get("/")
-def home():
-    return FileResponse("index.html")
-
-
-@app.get("/health", response_model=HealthResponse)
-def health() -> HealthResponse:
-    database_configured = bool(DATABASE_URL)
-    model_configured = bool(ANTHROPIC_API_KEY)
-    status = "ok" if database_configured and model_configured else "degraded"
-    return HealthResponse(
-        status=status,
-        database_configured=database_configured,
-        model_configured=model_configured,
+    application = FastAPI(
+        title="Jarvis AI Assistant",
+        version="0.3.0",
+        lifespan=lifespan,
     )
 
+    @application.get("/")
+    def home():
+        return FileResponse(INDEX_FILE)
 
-@app.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest) -> ChatResponse:
-    try:
-        with get_connection() as conn:
-            rows = conn.execute(
-                """
-                SELECT role, content
-                FROM messages
-                WHERE session_id = %s
-                ORDER BY id DESC
-                LIMIT 20
-                """,
-                (request.session_id,),
-            ).fetchall()
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.exception("Unable to load conversation history")
-        raise HTTPException(
-            status_code=503,
-            detail="Conversation storage is unavailable",
-        ) from exc
-
-    messages = [
-        {"role": role, "content": content}
-        for role, content in reversed(rows)
-    ]
-    messages.append({"role": "user", "content": request.message})
-
-    try:
-        response = get_model_client().messages.create(
-            model=CLAUDE_MODEL,
-            max_tokens=500,
-            system=(
-                "You are Jarvis, David's personal AI assistant. "
-                "Be concise, useful, organized, and proactive. "
-                "Use information from this session when relevant."
-            ),
-            messages=messages,
+    @application.get("/health", response_model=HealthResponse)
+    def health() -> HealthResponse:
+        database_configured = conversation_store is not None
+        model_configured = language_model is not None
+        status = "ok" if database_configured and model_configured else "degraded"
+        return HealthResponse(
+            status=status,
+            database_configured=database_configured,
+            model_configured=model_configured,
         )
-        reply = response.content[0].text
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.exception("Model request failed")
-        raise HTTPException(
-            status_code=502,
-            detail="The model provider is temporarily unavailable",
-        ) from exc
 
-    try:
-        with get_connection() as conn:
-            conn.execute(
-                """
-                INSERT INTO messages (session_id, role, content)
-                VALUES (%s, %s, %s)
-                """,
-                (request.session_id, "user", request.message),
+    @application.post("/chat", response_model=ChatResponse)
+    def chat(request: ChatRequest) -> ChatResponse:
+        if conversation_store is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Conversation storage is not configured",
             )
-            conn.execute(
-                """
-                INSERT INTO messages (session_id, role, content)
-                VALUES (%s, %s, %s)
-                """,
-                (request.session_id, "assistant", reply),
-            )
-            conn.commit()
-    except Exception as exc:
-        logger.exception("Unable to store conversation")
-        raise HTTPException(
-            status_code=503,
-            detail="The response was generated but could not be stored",
-        ) from exc
 
-    return ChatResponse(reply=reply)
+        if language_model is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Language model is not configured",
+            )
+
+        try:
+            history = conversation_store.get_recent(request.session_id, limit=20)
+        except Exception as exc:
+            logger.exception("Unable to load conversation history")
+            raise HTTPException(
+                status_code=503,
+                detail="Conversation storage is unavailable",
+            ) from exc
+
+        messages = build_messages(history, request.message)
+
+        try:
+            reply = language_model.generate(
+                system_prompt=SYSTEM_PROMPT,
+                messages=messages,
+                max_tokens=500,
+            )
+        except Exception as exc:
+            logger.exception("Language model request failed")
+            raise HTTPException(
+                status_code=502,
+                detail="The language model is temporarily unavailable",
+            ) from exc
+
+        try:
+            conversation_store.append_exchange(
+                request.session_id,
+                request.message,
+                reply,
+            )
+        except Exception as exc:
+            logger.exception("Unable to store conversation")
+            raise HTTPException(
+                status_code=503,
+                detail="The response was generated but could not be stored",
+            ) from exc
+
+        return ChatResponse(reply=reply)
+
+    return application
+
+
+default_store: ConversationStore | None = (
+    PostgresConversationStore(DATABASE_URL) if DATABASE_URL else None
+)
+default_model: LanguageModel | None = (
+    AnthropicLanguageModel(
+        api_key=ANTHROPIC_API_KEY,
+        model=CLAUDE_MODEL,
+    )
+    if ANTHROPIC_API_KEY
+    else None
+)
+
+app = create_app(default_store, default_model)
