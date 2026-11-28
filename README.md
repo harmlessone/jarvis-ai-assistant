@@ -17,6 +17,7 @@ This repository currently contains an early working prototype:
 - Consent-gated browser speech input and optional spoken replies
 - Replaceable language-model and conversation-storage provider interfaces
 - Application factory for dependency injection and offline tests
+- Explicit model timeouts, bounded retries and content-safe latency metrics
 
 It is **not yet production-ready**. It includes browser-provided speech recognition and synthesis where supported, but it does not yet include server-side speech providers, telephony or an authorized audio dataset.
 
@@ -42,6 +43,8 @@ flowchart LR
 ### Environment
 
 Copy `.env.example` to `.env` and provide your own values. Never commit credentials.
+
+Provider resilience is configurable with `MODEL_TIMEOUT_SECONDS` (1–300 seconds) and `MODEL_MAX_RETRIES` (0–5). Logs contain provider, model, outcome, duration and error type only; prompts, replies, session IDs and API keys are excluded.
 
 ### Run
 
@@ -88,7 +91,7 @@ See [the data-governance policy](docs/DATA_GOVERNANCE.md) and [voice privacy not
 - Browser sessions isolate conversation history, but there is no user authentication yet; a session ID is not an identity or authorization boundary.
 - API and database calls are synchronous.
 - There is no rate limiting, audit log or content-security policy yet.
-- The test suite covers health, validation, session isolation, injected-provider integration and controlled provider failures.
+- The test suite covers health, validation, session isolation, injected-provider integration, controlled failures, bounded settings and privacy-safe metrics.
 - Live Anthropic and PostgreSQL contract tests are not included in the offline suite.
 - Browser voice support and processing behavior vary by browser and vendor.
 - Server-side speech providers and telephony remain roadmap items.
