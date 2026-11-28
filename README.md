@@ -1,104 +1,114 @@
 # Jarvis AI Assistant
 
-A private development repository for an AI assistant that is being extended from text chat into a consent-aware Voice AI system.
+A secure, testable foundation for a browser, messaging or telephony AI assistant. The repository includes a consent-aware browser voice interface, a transport-independent chat service, Anthropic and PostgreSQL adapters, shared rate limiting, container deployment and offline CI.
 
-## Current status
+## What is complete
 
-This repository currently contains an early working prototype:
+- Transport-independent `ChatService` reusable by web, WhatsApp, Vapi, Retell or Twilio adapters
+- FastAPI browser/API transport with validated request models
+- Explicit model timeouts and bounded retries
+- PostgreSQL conversation history isolated by session
+- Versioned, checksum-verified database migrations
+- Configurable message retention and startup cleanup
+- Optional API-key authentication with constant-time comparison
+- Redis-backed rate limits for multi-worker deployment and an in-memory local fallback
+- Privacy-safe request/provider metrics that exclude message content, keys and session IDs
+- Liveness and readiness endpoints
+- Strict content-security, framing, referrer and browser-permission headers
+- External browser assets with safe `textContent` rendering
+- Explicit microphone consent, transcript review and text fallback
+- Non-root, read-only Docker runtime with PostgreSQL and Redis Compose services
+- CI linting, security lint rules, test coverage, bytecode checks and dependency auditing
 
-- FastAPI backend
-- Anthropic Claude response generation
-- PostgreSQL conversation storage
-- Browser-based chat interface
-- Environment-based configuration
-- Session-isolated conversation history
-- Configuration-aware health reporting
-- Safe browser message rendering
-- Consent-gated browser speech input and optional spoken replies
-- Replaceable language-model and conversation-storage provider interfaces
-- Application factory for dependency injection and offline tests
-- Explicit model timeouts, bounded retries and content-safe latency metrics
-
-It is **not yet production-ready**. It includes browser-provided speech recognition and synthesis where supported, but it does not yet include server-side speech providers, telephony or an authorized audio dataset.
+This is a deployment-ready repository foundation, not proof of a live production deployment. Live provider, database, phone and load testing require credentials and infrastructure owned by the deployer.
 
 ## Architecture
 
 ```mermaid
-flowchart LR
-    U[Browser user] --> A[FastAPI API]
-    A --> L[Claude model]
-    A --> D[(PostgreSQL)]
-    L --> A
-    A --> U
+flowchart TD
+    C["Browser or channel adapter"] --> A["FastAPI transport"]
+    A --> S["ChatService"]
+    S --> L["Language-model adapter"]
+    S --> P[("PostgreSQL")]
+    A --> R[("Redis rate limits")]
 ```
 
-## Local setup
+The service layer has no FastAPI dependency. New channel adapters can call `ChatService.reply()` without duplicating conversation or provider logic.
 
-### Requirements
+## Quick start with Docker
 
-- Python 3.11+
-- PostgreSQL
-- Anthropic API access
-
-### Environment
-
-Copy `.env.example` to `.env` and provide your own values. Never commit credentials.
-
-Provider resilience is configurable with `MODEL_TIMEOUT_SECONDS` (1–300 seconds) and `MODEL_MAX_RETRIES` (0–5). Logs contain provider, model, outcome, duration and error type only; prompts, replies, session IDs and API keys are excluded.
-
-### Run
+Requirements: Docker and an Anthropic API key.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --reload
+cp .env.example .env
+# Replace secrets and add POSTGRES_PASSWORD to .env
+docker compose up --build
 ```
 
 Open `http://127.0.0.1:8000`.
 
-### Test
+## Local Python setup
+
+Requirements: Python 3.12+, PostgreSQL and optionally Redis.
 
 ```bash
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements-dev.txt
-pytest -q
+cp .env.example .env
+uvicorn main:app --reload
 ```
 
-The tests do not contact Anthropic or PostgreSQL.
+If `REDIS_URL` is omitted, rate limits are process-local and suitable only for development or a single worker.
 
-## Voice AI roadmap
+## Important configuration
 
-The project will be developed in traceable milestones:
+| Variable | Purpose | Default / rule |
+|---|---|---|
+| `APP_ENV` | Runtime mode | `development`; production disables API docs |
+| `ANTHROPIC_API_KEY` | Model credential | Required for ready chat service |
+| `DATABASE_URL` | PostgreSQL connection | Required for ready chat service |
+| `REDIS_URL` | Shared rate-limit storage | Recommended for multiple workers |
+| `API_KEY` | Optional `/chat` authentication | At least 32 characters when set |
+| `RATE_LIMIT_HASH_KEY` | HMAC key for rate-limit identities | At least 32 characters in production |
+| `RATE_LIMIT_REQUESTS` | Requests per window | `30`, bounded 1–10,000 |
+| `RATE_LIMIT_WINDOW_SECONDS` | Rate-limit window | `60`, bounded 1–3,600 |
+| `MODEL_TIMEOUT_SECONDS` | Provider timeout | `30`, bounded 1–300 |
+| `MODEL_MAX_RETRIES` | Provider retries | `2`, bounded 0–5 |
+| `MAX_REQUEST_BYTES` | Maximum HTTP request body | `16384`, bounded 4 KiB–1 MiB |
+| `MESSAGE_RETENTION_DAYS` | Stored-message retention | `30`, bounded 1–3,650 |
 
-1. Document the prototype and its limitations
-2. Add tests, safer session handling and input/output protections
-3. Add consent-gated browser voice interaction
-4. Add speech-to-text and text-to-speech behind provider interfaces
-5. Add explicit recording consent and configurable retention
-6. Add evaluation fixtures using synthetic or properly licensed audio only
-7. Add Docker deployment, observability and production hardening
+Never expose a server API key in browser JavaScript. The bundled browser UI is intended for same-origin, rate-limited use when `API_KEY` is unset. Set `API_KEY` for server-to-server/channel adapters or place browser access behind a real identity layer.
 
-See [the detailed roadmap](docs/ROADMAP.md).
+## Endpoints
 
-## Audio-data policy
+- `GET /` – browser interface
+- `POST /chat` – validated chat transport
+- `GET /health/live` – process liveness
+- `GET /health/ready` – configured dependency readiness
+- `GET /health` – compatibility alias for readiness
+- `GET /docs` – development/test API docs; disabled in production
 
-No client calls, private recordings or scraped voices may be added to this repository. Any future audio asset must have a recorded source, owner, permitted use, licence or consent basis, and retention rule.
+## Verification
 
-See [the data-governance policy](docs/DATA_GOVERNANCE.md) and [voice privacy notes](docs/VOICE_PRIVACY.md).
+```bash
+python -m pytest -q --cov=. --cov-report=term-missing --cov-fail-under=80
+ruff check .
+python -m compileall -q config.py main.py providers.py security.py service.py storage.py tests
+pip-audit -r requirements.txt -s osv
+```
 
-## Known limitations
+Offline tests use fake adapters and do not call Anthropic, PostgreSQL, Redis or a phone provider.
 
-- Browser sessions isolate conversation history, but there is no user authentication yet; a session ID is not an identity or authorization boundary.
-- API and database calls are synchronous.
-- There is no rate limiting, audit log or content-security policy yet.
-- The test suite covers health, validation, session isolation, injected-provider integration, controlled failures, bounded settings and privacy-safe metrics.
-- Live Anthropic and PostgreSQL contract tests are not included in the offline suite.
-- Browser voice support and processing behavior vary by browser and vendor.
-- Server-side speech providers and telephony remain roadmap items.
+## Voice and data policy
 
-## Development practice
+Browser speech support depends on the browser/vendor. Recognized text is shown for review before submission, and the application does not retain microphone audio. Do not add client recordings, scraped voices or private repositories without explicit authorization.
 
-Work is tracked through issues, focused branches and reviewed pull requests. Commit messages describe the actual change. The repository must not be presented as client production work or as containing authorized audio until those claims are demonstrably true.
+See [voice privacy](docs/VOICE_PRIVACY.md), [data governance](docs/DATA_GOVERNANCE.md), [security](SECURITY.md), [threat model](docs/THREAT_MODEL.md), [operations](docs/OPERATIONS.md) and the [production checklist](docs/PRODUCTION_CHECKLIST.md).
+
+## Provider integrations
+
+No Vapi account is required to run or test this repository. Vapi, Retell, Twilio, WhatsApp or another channel can be added as a separate adapter when a real account and credentials are available.
 
 ## Ownership
 
