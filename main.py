@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 
+from config import load_provider_settings
 from providers import AnthropicLanguageModel, ChatMessage, LanguageModel
 from storage import ConversationStore, PostgresConversationStore
 
@@ -16,6 +17,7 @@ logger = logging.getLogger(__name__)
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-haiku-4-5-20251001")
 DATABASE_URL = os.getenv("DATABASE_URL")
+PROVIDER_SETTINGS = load_provider_settings()
 INDEX_FILE = Path(__file__).with_name("index.html")
 SYSTEM_PROMPT = (
     "You are Jarvis, David's personal AI assistant. "
@@ -162,6 +164,8 @@ default_model: LanguageModel | None = (
     AnthropicLanguageModel(
         api_key=ANTHROPIC_API_KEY,
         model=CLAUDE_MODEL,
+        timeout_seconds=PROVIDER_SETTINGS.timeout_seconds,
+        max_retries=PROVIDER_SETTINGS.max_retries,
     )
     if ANTHROPIC_API_KEY
     else None
