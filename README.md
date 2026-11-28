@@ -1,0 +1,85 @@
+# Jarvis AI Assistant
+
+A private development repository for an AI assistant that is being extended from text chat into a consent-aware Voice AI system.
+
+## Current status
+
+This repository currently contains an early working prototype:
+
+- FastAPI backend
+- Anthropic Claude response generation
+- PostgreSQL conversation storage
+- Browser-based chat interface
+- Environment-based configuration
+
+It is **not yet production-ready** and does not currently include live speech-to-text, text-to-speech, telephony or an authorized audio dataset.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser user] --> A[FastAPI API]
+    A --> L[Claude model]
+    A --> D[(PostgreSQL)]
+    L --> A
+    A --> U
+```
+
+## Local setup
+
+### Requirements
+
+- Python 3.11+
+- PostgreSQL
+- Anthropic API access
+
+### Environment
+
+Copy `.env.example` to `.env` and provide your own values. Never commit credentials.
+
+### Run
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload
+```
+
+Open `http://127.0.0.1:8000`.
+
+## Voice AI roadmap
+
+The project will be developed in traceable milestones:
+
+1. Document the prototype and its limitations
+2. Add tests, safer session handling and input/output protections
+3. Add speech-to-text behind a provider interface
+4. Add text-to-speech behind a provider interface
+5. Add explicit recording consent and configurable retention
+6. Add evaluation fixtures using synthetic or properly licensed audio only
+7. Add Docker deployment, observability and production hardening
+
+See [the detailed roadmap](docs/ROADMAP.md).
+
+## Audio-data policy
+
+No client calls, private recordings or scraped voices may be added to this repository. Any future audio asset must have a recorded source, owner, permitted use, licence or consent basis, and retention rule.
+
+See [the data-governance policy](docs/DATA_GOVERNANCE.md).
+
+## Known limitations
+
+- Conversation memory is currently shared at database level rather than isolated by authenticated user or session.
+- The browser interface inserts messages as HTML and requires output-sanitization hardening.
+- API and database calls are synchronous.
+- There is no authentication, rate limiting, audit log or automated test suite yet.
+- Voice and telephony features are roadmap items, not completed capabilities.
+
+## Development practice
+
+Work is tracked through issues, focused branches and reviewed pull requests. Commit messages describe the actual change. The repository must not be presented as client production work or as containing authorized audio until those claims are demonstrably true.
+
+## Ownership
+
+Original project maintained by David Adewuyi / Optimus Solution. Third-party packages and any future datasets retain their respective licences.
