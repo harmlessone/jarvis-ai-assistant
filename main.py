@@ -73,9 +73,10 @@ def create_app(
         elif initialize_store:
             try:
                 conversation_store.initialize()
-            except Exception:
-                logger.exception(
-                    "Conversation storage initialization failed; chat may be unavailable"
+            except Exception as exc:
+                logger.warning(
+                    "conversation_store_initialize outcome=error error_type=%s",
+                    type(exc).__name__,
                 )
 
         yield
@@ -118,7 +119,10 @@ def create_app(
         try:
             history = conversation_store.get_recent(request.session_id, limit=20)
         except Exception as exc:
-            logger.exception("Unable to load conversation history")
+            logger.warning(
+                "conversation_store_read outcome=error error_type=%s",
+                type(exc).__name__,
+            )
             raise HTTPException(
                 status_code=503,
                 detail="Conversation storage is unavailable",
@@ -133,7 +137,10 @@ def create_app(
                 max_tokens=500,
             )
         except Exception as exc:
-            logger.exception("Language model request failed")
+            logger.warning(
+                "language_model_request outcome=error error_type=%s",
+                type(exc).__name__,
+            )
             raise HTTPException(
                 status_code=502,
                 detail="The language model is temporarily unavailable",
@@ -146,7 +153,10 @@ def create_app(
                 reply,
             )
         except Exception as exc:
-            logger.exception("Unable to store conversation")
+            logger.warning(
+                "conversation_store_write outcome=error error_type=%s",
+                type(exc).__name__,
+            )
             raise HTTPException(
                 status_code=503,
                 detail="The response was generated but could not be stored",
