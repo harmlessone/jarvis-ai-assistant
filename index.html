@@ -294,8 +294,14 @@
           return;
         }
 
-        setListening(true);
-        recognition.start();
+        try {
+          setListening(true);
+          recognition.start();
+        } catch (error) {
+          isListening = false;
+          voiceButton.textContent = "Start voice input";
+          voiceStatus.textContent = `Voice input could not start: ${error.message}.`;
+        }
       });
     }
 
