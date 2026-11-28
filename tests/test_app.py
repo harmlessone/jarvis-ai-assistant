@@ -5,11 +5,9 @@ from pydantic import ValidationError
 import main
 
 
-client = TestClient(main.app)
-
-
 def test_health_does_not_require_external_services():
-    response = client.get("/health")
+    app = main.create_app(None, None, initialize_store=False)
+    response = TestClient(app).get("/health")
 
     assert response.status_code == 200
     payload = response.json()
@@ -42,10 +40,9 @@ def test_chat_request_rejects_invalid_session_id():
         )
 
 
-def test_chat_reports_missing_database_configuration(monkeypatch):
-    monkeypatch.setattr(main, "DATABASE_URL", None)
-
-    response = client.post(
+def test_chat_reports_missing_storage_configuration():
+    app = main.create_app(None, None, initialize_store=False)
+    response = TestClient(app).post(
         "/chat",
         json={
             "message": "Hello",
@@ -54,4 +51,4 @@ def test_chat_reports_missing_database_configuration(monkeypatch):
     )
 
     assert response.status_code == 503
-    assert response.json() == {"detail": "DATABASE_URL is not configured"}
+    assert response.json() == {"detail": "Conversation storage is not configured"}
