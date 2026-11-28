@@ -26,6 +26,14 @@ def test_chat_request_rejects_blank_message():
         )
 
 
+def test_chat_request_rejects_whitespace_only_message():
+    with pytest.raises(ValidationError):
+        main.ChatRequest(
+            message="   ",
+            session_id="session-123456789",
+        )
+
+
 def test_chat_request_rejects_invalid_session_id():
     with pytest.raises(ValidationError):
         main.ChatRequest(
