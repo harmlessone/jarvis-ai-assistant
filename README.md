@@ -14,8 +14,9 @@ This repository currently contains an early working prototype:
 - Session-isolated conversation history
 - Configuration-aware health reporting
 - Safe browser message rendering
+- Consent-gated browser speech input and optional spoken replies
 
-It is **not yet production-ready** and does not currently include live speech-to-text, text-to-speech, telephony or an authorized audio dataset.
+It is **not yet production-ready**. It includes browser-provided speech recognition and synthesis where supported, but it does not yet include server-side speech providers, telephony or an authorized audio dataset.
 
 ## Architecture
 
@@ -66,8 +67,8 @@ The project will be developed in traceable milestones:
 
 1. Document the prototype and its limitations
 2. Add tests, safer session handling and input/output protections
-3. Add speech-to-text behind a provider interface
-4. Add text-to-speech behind a provider interface
+3. Add consent-gated browser voice interaction
+4. Add speech-to-text and text-to-speech behind provider interfaces
 5. Add explicit recording consent and configurable retention
 6. Add evaluation fixtures using synthetic or properly licensed audio only
 7. Add Docker deployment, observability and production hardening
@@ -78,7 +79,7 @@ See [the detailed roadmap](docs/ROADMAP.md).
 
 No client calls, private recordings or scraped voices may be added to this repository. Any future audio asset must have a recorded source, owner, permitted use, licence or consent basis, and retention rule.
 
-See [the data-governance policy](docs/DATA_GOVERNANCE.md).
+See [the data-governance policy](docs/DATA_GOVERNANCE.md) and [voice privacy notes](docs/VOICE_PRIVACY.md).
 
 ## Known limitations
 
@@ -86,7 +87,8 @@ See [the data-governance policy](docs/DATA_GOVERNANCE.md).
 - API and database calls are synchronous.
 - There is no rate limiting, audit log or content-security policy yet.
 - The current test suite covers health and validation behavior; provider and database adapters still need mocked integration coverage.
-- Voice and telephony features are roadmap items, not completed capabilities.
+- Browser voice support and processing behavior vary by browser and vendor.
+- Server-side speech providers and telephony remain roadmap items.
 
 ## Development practice
 
