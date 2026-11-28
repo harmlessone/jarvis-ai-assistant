@@ -21,14 +21,23 @@ This roadmap converts the existing text-chat prototype into a testable Voice AI 
 - [ ] Add unit tests for message construction
 - [ ] Add integration tests with mocked model and database adapters
 
-## Milestone 3: provider interfaces
+## Milestone 3: consent-gated browser voice
+
+- [x] Require explicit in-page microphone consent
+- [x] Add browser speech recognition with text-chat fallback
+- [x] Show transcripts for review before sending
+- [x] Add optional browser speech synthesis for replies
+- [x] Document browser-vendor processing and privacy limits
+- [x] Add static tests for consent and safe rendering
+
+## Milestone 4: provider interfaces
 
 - Separate the language model, storage and transport layers
 - Add dependency injection for tests
 - Add configurable timeouts and retry boundaries
 - Record model name, latency and outcome without storing secrets
 
-## Milestone 4: speech input
+## Milestone 5: speech input
 
 - Add a speech-to-text interface
 - Support local fixtures and one documented provider
@@ -36,7 +45,7 @@ This roadmap converts the existing text-chat prototype into a testable Voice AI 
 - Avoid retaining uploaded audio by default
 - Test transcription failures and timeouts
 
-## Milestone 5: speech output
+## Milestone 6: speech output
 
 - Add a text-to-speech interface
 - Support one documented provider and a mock implementation
@@ -44,7 +53,7 @@ This roadmap converts the existing text-chat prototype into a testable Voice AI 
 - Add voice-selection and language configuration
 - Test accessibility and fallback to text
 
-## Milestone 6: consent and evaluation
+## Milestone 7: consent and evaluation
 
 - Add an explicit consent state before any recording
 - Document retention and deletion behavior
@@ -52,7 +61,7 @@ This roadmap converts the existing text-chat prototype into a testable Voice AI 
 - Add evaluation cases for accuracy, latency, interruptions and unsafe responses
 - Publish aggregate test results without exposing personal data
 
-## Milestone 7: deployment hardening
+## Milestone 8: deployment hardening
 
 - Add Docker and Compose configuration
 - Add authentication, authorization and rate limiting
