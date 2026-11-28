@@ -18,8 +18,8 @@ This roadmap converts the existing text-chat prototype into a testable Voice AI 
 - [x] Safely render user and assistant messages
 - [x] Add structured error responses
 - [x] Add tests for health and request validation
-- [ ] Add unit tests for message construction
-- [ ] Add integration tests with mocked model and database adapters
+- [x] Add unit tests for message construction
+- [x] Add integration tests with fake model and storage adapters
 
 ## Milestone 3: consent-gated browser voice
 
@@ -32,10 +32,13 @@ This roadmap converts the existing text-chat prototype into a testable Voice AI 
 
 ## Milestone 4: provider interfaces
 
-- Separate the language model, storage and transport layers
-- Add dependency injection for tests
-- Add configurable timeouts and retry boundaries
-- Record model name, latency and outcome without storing secrets
+- [x] Separate the language-model provider
+- [x] Separate the conversation-storage provider
+- [x] Add application-factory dependency injection for tests
+- [x] Add controlled model and storage failure responses
+- [ ] Separate the transport layer
+- [ ] Add configurable timeouts and retry boundaries
+- [ ] Record model name, latency and outcome without storing secrets
 
 ## Milestone 5: speech input
 
