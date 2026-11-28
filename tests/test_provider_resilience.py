@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import ClassVar
 
 import pytest
 
@@ -20,8 +21,8 @@ class FakeMessages:
 
 
 class FakeAnthropic:
-    instances = []
-    failure = None
+    instances: ClassVar[list] = []
+    failure: ClassVar[Exception | None] = None
 
     def __init__(self, **kwargs):
         self.kwargs = kwargs

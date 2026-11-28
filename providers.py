@@ -4,7 +4,6 @@ from typing import Literal, Protocol, TypedDict
 
 from anthropic import Anthropic
 
-
 logger = logging.getLogger(__name__)
 
 

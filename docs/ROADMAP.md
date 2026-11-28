@@ -1,78 +1,46 @@
 # Development Roadmap
 
-This roadmap converts the existing text-chat prototype into a testable Voice AI assistant through small, reviewable changes.
+This roadmap records completed repository work and integrations that require external providers.
 
-## Milestone 1: project foundation
+## Completed foundation
 
-- [x] Document the current architecture
-- [x] State current limitations without production claims
-- [x] Define audio-data governance
-- [x] Add safe configuration examples
-- [x] Review and merge the foundation pull request
-
-## Milestone 2: application safety and testing
-
-- [x] Add a health endpoint that does not require the database or model provider
-- [x] Validate missing provider configuration cleanly
+- [x] Document architecture, limitations and data governance
 - [x] Isolate conversation history by session
-- [x] Safely render user and assistant messages
-- [x] Add structured error responses
-- [x] Add tests for health and request validation
-- [x] Add unit tests for message construction
-- [x] Add integration tests with fake model and storage adapters
-
-## Milestone 3: consent-gated browser voice
-
-- [x] Require explicit in-page microphone consent
-- [x] Add browser speech recognition with text-chat fallback
+- [x] Add validated requests and controlled error responses
+- [x] Add fake-provider integration tests
+- [x] Add explicit browser microphone consent
 - [x] Show transcripts for review before sending
-- [x] Add optional browser speech synthesis for replies
-- [x] Document browser-vendor processing and privacy limits
-- [x] Add static tests for consent and safe rendering
+- [x] Add browser speech synthesis with text fallback
+- [x] Separate model and storage provider interfaces
+- [x] Add explicit timeouts, bounded retries and privacy-safe metrics
 
-## Milestone 4: provider interfaces
+## Completed production hardening
 
-- [x] Separate the language-model provider
-- [x] Separate the conversation-storage provider
-- [x] Add application-factory dependency injection for tests
-- [x] Add controlled model and storage failure responses
-- [ ] Separate the transport layer
-- [x] Add configurable timeouts and retry boundaries
-- [x] Record provider, model, latency and outcome without conversation content
+- [x] Separate `ChatService` from the FastAPI transport
+- [x] Add optional API-key authentication
+- [x] Add in-memory and Redis-backed rate limiting
+- [x] Add HMAC protection for rate-limit identities
+- [x] Add liveness/readiness endpoints and database health checks
+- [x] Add browser security headers and strict CSP-compatible assets
+- [x] Add request IDs without logging conversation or session content
+- [x] Add versioned, checksum-verified database migrations
+- [x] Add configurable data retention cleanup
+- [x] Add a non-root, read-only Docker deployment
+- [x] Add PostgreSQL and Redis Compose services
+- [x] Add CI linting, tests, coverage, compilation and dependency audit
+- [x] Add security, threat-model, operations and release documentation
 
-## Milestone 5: speech input
+## External-provider extensions
 
-- Add a speech-to-text interface
-- Support local fixtures and one documented provider
-- Reject unsupported formats and oversized files
-- Avoid retaining uploaded audio by default
-- Test transcription failures and timeouts
+These are intentionally separate because they require an account, credentials, provider-specific contracts and live testing:
 
-## Milestone 6: speech output
-
-- Add a text-to-speech interface
-- Support one documented provider and a mock implementation
-- Store generated audio only when explicitly configured
-- Add voice-selection and language configuration
-- Test accessibility and fallback to text
-
-## Milestone 7: consent and evaluation
-
-- Add an explicit consent state before any recording
-- Document retention and deletion behavior
-- Add a dataset manifest for synthetic or properly licensed evaluation clips
-- Add evaluation cases for accuracy, latency, interruptions and unsafe responses
-- Publish aggregate test results without exposing personal data
-
-## Milestone 8: deployment hardening
-
-- Add Docker and Compose configuration
-- Add authentication, authorization and rate limiting
-- Add database migrations
-- Add observability and audit events
-- Add CI checks for tests, formatting and secret scanning
-- Complete a threat model and production-readiness checklist
+- [ ] Add a server-side speech-to-text adapter
+- [ ] Add a server-side text-to-speech adapter
+- [ ] Add a Vapi, Retell or Twilio phone adapter with webhook verification
+- [ ] Add a WhatsApp adapter with provider signature verification
+- [ ] Add synthetic or properly licensed audio evaluation fixtures
+- [ ] Run deployment load, backup-restore and live-provider tests
 
 ## Definition of done
 
-A feature is complete only when its code, tests, documentation and data-rights implications have been reviewed. A demonstration is not described as production-ready until security, privacy, reliability and operational requirements have been met.
+Repository work is complete when code, offline tests, security controls, operations documentation and data-rights implications have been reviewed. A live deployment is complete only after the environment checklist and relevant external-provider checks are verified.
