@@ -37,8 +37,8 @@ This roadmap converts the existing text-chat prototype into a testable Voice AI 
 - [x] Add application-factory dependency injection for tests
 - [x] Add controlled model and storage failure responses
 - [ ] Separate the transport layer
-- [ ] Add configurable timeouts and retry boundaries
-- [ ] Record model name, latency and outcome without storing secrets
+- [x] Add configurable timeouts and retry boundaries
+- [x] Record provider, model, latency and outcome without conversation content
 
 ## Milestone 5: speech input
 
